@@ -1,12 +1,16 @@
 """Validate the Markdown vault, generate its index, and ingest GitHub Issues."""
 import argparse
-import hashlib
 import json
 import os
 import re
 import sys
 from datetime import date
 from pathlib import Path
+
+if __package__:
+    from .eval_evidence import validate_evidence
+else:
+    from eval_evidence import validate_evidence
 
 CATEGORIES = {"coding", "learning", "writing", "analysis", "workflow", "other"}
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -85,12 +89,10 @@ def entry(path, root):
         record = root / "evals" / meta["category"] / f"{path.stem}.json"
         require(record.is_file(), f"{path.name}: verified 缺评测记录")
         evidence = json.loads(record.read_text(encoding="utf-8"))
-        require(isinstance(evidence, dict) and evidence.get("prompt_sha256") ==
-                hashlib.sha256(block[2].encode()).hexdigest(), f"{path.name}: 评测与当前正文不匹配")
-        require(all(isinstance(evidence.get(k), str) and evidence[k].strip()
-                    for k in ("model", "tested_at", "fixture", "observed_output", "reviewer")) and
-                evidence.get("passed") is True, f"{path.name}: 评测证据不完整或未通过")
-        date.fromisoformat(evidence["tested_at"])
+        try:
+            validate_evidence(root, f"{meta['category']}/{path.stem}", block[2], evidence)
+        except (ValueError, KeyError, TypeError, OSError, AttributeError) as exc:
+            raise ValueError(f"{path.name}: {exc}") from exc
     return meta
 
 def entries(root):

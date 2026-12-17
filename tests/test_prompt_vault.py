@@ -79,12 +79,24 @@ class VaultTest(unittest.TestCase):
             vault.entries(self.root)
         p = self.root / "evals/coding/example.json"
         p.parent.mkdir(parents=True)
-        p.write_text(json.dumps(dict(prompt_sha256=hashlib.sha256("请给出证据。".encode()).hexdigest(),
-            model="fixture", tested_at="2026-12-17", fixture="case A", observed_output="expected sample",
-            reviewer="test", passed=True)))
+        from scripts.eval_evidence import digest, digest_file
+        suite = self.root / "evals/suites/sample.json"
+        suite.parent.mkdir(parents=True)
+        suite.write_text(json.dumps({"prompt":"coding/example", "baseline":"plain",
+                                     "cases":[{"id":"a","rubric":["expected"]}]}))
+        evidence = dict(schema=2, mode="live", suite="sample",
+                        prompt_sha256=digest("请给出证据。"),
+                        baseline_sha256=digest("plain"), suite_sha256=digest_file(suite),
+                        result_sha256="a"*64,
+                        run=dict(provider="test://example",settings={},runner="test",run_id="test",
+                                 reviewer="test",repeat=1,date="2026-12-17",runtime_scope="unit test only"),
+                        cases=[dict(id="a",human_verdict="meets",critical_failure=False,
+                                    comparison="tie",reviewed_trials=1,evidence="test fixture",
+                                    candidate_assertions=dict(passed=1,total=1,errors=0))])
+        p.write_text(json.dumps(evidence))
         self.assertEqual(len(vault.entries(self.root)), 1)
         path.write_text(data.replace("请给出证据。", "正文已变更。"))
-        with self.assertRaisesRegex(ValueError, "当前正文不匹配"):
+        with self.assertRaisesRegex(ValueError, "当前正文、套件不匹配"):
             vault.entries(self.root)
 
     def test_stale_index_is_readonly(self):

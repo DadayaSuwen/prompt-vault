@@ -1,2 +1,7 @@
 __pycache__/
 *.py[cod]
+
+.eval-runs/
+.env
+.env.*
+node_modules/

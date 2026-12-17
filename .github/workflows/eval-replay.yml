@@ -1,0 +1,24 @@
+name: Prompt evaluation replay
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'evals/**'
+      - 'prompts/**'
+      - 'scripts/**'
+      - '.github/workflows/eval-replay.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: python3 scripts/run_prompt_eval.py code-explanation --repeat 2
+      - run: python3 scripts/run_prompt_eval.py independent-acceptance --repeat 2

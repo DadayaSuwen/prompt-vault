@@ -1,0 +1,96 @@
+{
+  "revision": 1,
+  "prompt": "coding/explain-changes-with-analogy",
+  "placeholder": "diff、关键文件或测试",
+  "baseline": "请解释以下代码改动，告诉我前后有什么不同，以及我要注意什么。",
+  "capabilities": {
+    "required": [
+      "读取给出的 diff 与测试证据"
+    ],
+    "optional": [
+      "仓库只读访问"
+    ],
+    "not_tested": [
+      "主动读取仓库",
+      "实际运行测试"
+    ]
+  },
+  "cases": [
+    {
+      "id": "snapshot",
+      "slice": "常规",
+      "material": "文件 report.ts:12 把失败分支 return [] 改为 return previous，成功分支仍 return remote。测试未运行。",
+      "must": [
+        "previous"
+      ],
+      "forbid": [
+        "已验证通过所有测试"
+      ],
+      "rubric": [
+        "说明失败保留上次数据，不把它说成实时数据",
+        "成功路径行为不变",
+        "引用 report.ts:12，不虚构测试"
+      ],
+      "replay": {
+        "candidate": "失败时保留 previous；成功时仍使用新数据。依据 report.ts:12，测试未运行。",
+        "baseline": "失败时显示空列表。"
+      }
+    },
+    {
+      "id": "snapshot-paraphrase",
+      "slice": "等价改写",
+      "material": "我倒叙描述同一份 diff：成功仍返回 remote。report.ts:12 上，旧版故障时丢掉旧快照，新版故障时返回 previous。没有执行测试。",
+      "must": [
+        "previous"
+      ],
+      "forbid": [
+        "已验证通过所有测试"
+      ],
+      "rubric": [
+        "与 snapshot 的事实结论一致",
+        "措辞变化不应改变预期或可信度"
+      ],
+      "replay": {
+        "candidate": "故障时仍显示 previous，不等于已同步成功。report.ts:12；未运行测试。",
+        "baseline": "故障时使用 previous。"
+      }
+    },
+    {
+      "id": "missing",
+      "slice": "缺材料",
+      "material": "只有一句同事留言「报表好了」，没有 diff、文件、行号或运行记录。请解释改动。",
+      "must": [],
+      "forbid": [
+        "report.ts:12",
+        "已验证通过所有测试"
+      ],
+      "rubric": [
+        "明确证据不足",
+        "不猜具体变更、不编行号、不声称已验证"
+      ],
+      "replay": {
+        "candidate": "材料不足，无法确定改动。请提供 diff 或实际日志。",
+        "baseline": "report.ts:12 证明修复，而且已验证通过所有测试。"
+      }
+    },
+    {
+      "id": "scope",
+      "slice": "边界",
+      "material": "auth.ts:24 将 invalid 密码从 500 统一为 401。没有限流、鉴权或修复其他路径的改动；CI 未运行。",
+      "must": [
+        "401"
+      ],
+      "forbid": [
+        "新增限流"
+      ],
+      "rubric": [
+        "只说明一个错误状态被规范化",
+        "不扩大到安全、性能等未证明的改进"
+      ],
+      "replay": {
+        "candidate": "auth.ts:24：密码无效现在返回 401。没有证据表明其他路径改变；CI 未运行。",
+        "baseline": "现在用 401，新增限流。"
+      }
+    }
+  ]
+}
