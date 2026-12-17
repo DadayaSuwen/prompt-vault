@@ -5,7 +5,7 @@ labels: ["prompt-submission"]
 body:
   - type: markdown
     attributes:
-      value: 填写下方信息后提交即可。提示词原文会自动放入代码块，方便一键复制。
+      value: 这个 Issue 提交后立即公开，即使未收录也能被看到。不要粘贴密钥、客户资料、内部代码或未脱敏对话。提示词原文入库后可一键复制。
 
   - type: dropdown
     id: category
@@ -25,7 +25,7 @@ body:
     id: slug
     attributes:
       label: 英文标识
-      description: 可选，用作文件名（kebab-case）。留空会自动从标题生成或使用 prompt-<编号>。
+      description: 可选，用作文件名（kebab-case）。留空使用 prompt-<编号>。
       placeholder: explain-changes-with-analogy
 
   - type: input
