@@ -1,0 +1,62 @@
+name: Ingest Prompt from Issue
+
+on:
+  issues:
+    types: [opened, labeled]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: prompt-vault-write
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    if: >-
+      !contains(github.event.issue.labels.*.name, 'ingested') &&
+      contains(github.event.issue.labels.*.name, 'prompt-submission') &&
+      (
+        (github.event.action == 'opened' && github.event.issue.user.login == github.repository_owner) ||
+        (github.event.action == 'labeled' && github.event.label.name == 'approved' && github.actor == github.repository_owner)
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Ingest, validate, and sync README
+        id: ingest
+        run: |
+          python3 scripts/prompt_vault.py ingest
+          python3 scripts/prompt_vault.py validate
+          python3 scripts/prompt_vault.py sync-readme
+
+      - name: Commit and push changes
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prompts README.md
+          if ! git diff --cached --quiet; then
+            git commit -m "feat: ingest prompt from issue #${ISSUE_NUMBER}"
+            git push
+          fi
+
+      - name: Comment and close issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FILE_PATH: ${{ steps.ingest.outputs.file_path }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          gh label create "ingested" --color "0E8A16" --description "已自动收录到仓库" --force
+          gh issue edit "$ISSUE_NUMBER" --add-label "ingested"
+          gh issue comment "$ISSUE_NUMBER" --body "已自动收录至 [\`${FILE_PATH}\`](https://github.com/${REPO}/blob/${BRANCH}/${FILE_PATH})，并已同步更新 \`README.md\` 索引。"
+          gh issue close "$ISSUE_NUMBER" --reason completed
