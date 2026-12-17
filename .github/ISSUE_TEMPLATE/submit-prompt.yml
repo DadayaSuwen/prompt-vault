@@ -1,0 +1,75 @@
+name: 收录新提示词
+description: 提交一条实用提示词，仓库所有者提交或打上 approved 标签后将自动归档并更新索引。
+title: "[Prompt] "
+labels: ["prompt-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: 填写下方信息后提交即可。提示词原文会自动放入代码块，方便一键复制。
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: 分类
+      options:
+        - coding - 编程开发
+        - learning - 学习拆解
+        - writing - 写作沟通
+        - analysis - 调研分析
+        - workflow - 工作流与 Agent
+        - other - 其他
+    validations:
+      required: true
+
+  - type: input
+    id: slug
+    attributes:
+      label: 英文标识
+      description: 可选，用作文件名（kebab-case）。留空会自动从标题生成或使用 prompt-<编号>。
+      placeholder: explain-changes-with-analogy
+
+  - type: input
+    id: tags
+    attributes:
+      label: 标签
+      description: 多个标签用逗号或顿号分隔。
+      placeholder: 代码理解, 费曼类比, AI 编程
+
+  - type: input
+    id: summary
+    attributes:
+      label: 一句话场景
+      description: 显示在 README 索引表中，留空会取“适用场景”第一条。
+      placeholder: AI 改完代码或读陌生逻辑后快速吃透重点
+
+  - type: textarea
+    id: prompt
+    attributes:
+      label: 提示词原文
+      placeholder: 在这里粘贴完整提示词
+    validations:
+      required: true
+
+  - type: textarea
+    id: scenarios
+    attributes:
+      label: 适用场景
+      description: 可选，每行一条。
+
+  - type: textarea
+    id: why
+    attributes:
+      label: 为什么好用
+      description: 可选，每行一条。
+
+  - type: textarea
+    id: variants
+    attributes:
+      label: 可选变体
+      description: 可选，每行一条。
+
+  - type: input
+    id: source
+    attributes:
+      label: 来源
+      description: 可选，链接或出处，留空默认记录当前 Issue 编号。
